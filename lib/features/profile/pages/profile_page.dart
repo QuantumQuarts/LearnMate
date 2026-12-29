@@ -19,6 +19,7 @@ import '../../../core/widgets/loading_widget.dart';
 import '../../../shared/models/user_model.dart';
 import '../../../shared/widgets/empty_state.dart';
 import '../../../shared/widgets/section_card.dart';
+import '../../../shared/widgets/theme_toggle_button.dart';
 import '../../auth/providers/auth_provider.dart';
 import '../services/profile_service.dart';
 import '../widgets/achievement_badge.dart';
@@ -110,6 +111,7 @@ class _ProfilePageState extends State<ProfilePage> {
         final user = authProvider.currentUser;
         if (user == null) return const SizedBox.shrink(); // sedang logout
 
+        final c = context.cc;
         final data = profileService.snapshotFor(user.id);
         final unlocked = data.achievements.where((a) => a.unlocked).length;
         final dense = widget.info.isDense;
@@ -124,17 +126,40 @@ class _ProfilePageState extends State<ProfilePage> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    'Profil & Achievement',
-                    style: AppTextStyles.pageTitle(
-                      context,
-                      compact: widget.info.size == ScreenSize.mobile || dense,
-                    ),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    'Aktivitas, badge, dan statistik belajarmu.',
-                    style: AppTextStyles.body(context),
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Profil & Achievement',
+                              style: AppTextStyles.pageTitle(
+                                context,
+                                compact: widget.info.size == ScreenSize.mobile ||
+                                    dense,
+                              ),
+                            ),
+                            const SizedBox(height: 4),
+                            Text(
+                              'Aktivitas, badge, dan statistik belajarmu.',
+                              style: AppTextStyles.body(context),
+                            ),
+                          ],
+                        ),
+                      ),
+                      if (widget.info.size == ScreenSize.desktop)
+                        Container(
+                          decoration: BoxDecoration(
+                            color: c.cardColor,
+                            borderRadius:
+                                BorderRadius.circular(AppSpacing.radiusInner),
+                            border: Border.all(color: c.cardBorder),
+                          ),
+                          child: ThemeToggleButton(color: c.textPrimary),
+                        ),
+                    ],
                   ),
                   SizedBox(height: AppSpacing.headerGap(dense)),
 
@@ -173,7 +198,7 @@ class _ProfilePageState extends State<ProfilePage> {
                   _historySection(context, user, data),
                   const SizedBox(height: AppSpacing.gap),
 
-                  ProfileMenu(onEditProfile: _openEditor),
+                  const ProfileMenu(),
                   const SizedBox(height: 8),
                 ],
               ),

@@ -34,6 +34,7 @@ class AppDestination {
     required this.route,
     required this.builder,
     this.inBottomBar = false,
+    this.inSidebar = true,
   });
 
   final String label;
@@ -42,6 +43,9 @@ class AppDestination {
 
   /// Tampil di bottom navigation (mobile). Sisanya hanya di Drawer.
   final bool inBottomBar;
+
+  /// Tampil di daftar menu sidebar/drawer atas.
+  final bool inSidebar;
 
   final Widget Function(ScreenInfo info, NavigateTo navigateTo) builder;
 }
@@ -93,6 +97,7 @@ class AppNavigation {
       icon: Icons.person_rounded,
       route: AppRoutes.profile,
       inBottomBar: true,
+      inSidebar: false,
       builder: (info, go) => ProfilePage(info: info, onNavigate: go),
     ),
   ];
@@ -106,8 +111,10 @@ class AppNavigation {
     return i < 0 ? 0 : i;
   }
 
-  static List<NavItem> get navItems =>
-      [for (final d in destinations) NavItem(d.label, d.icon)];
+  static List<NavItem> get navItems => [
+        for (final d in destinations)
+          NavItem(d.label, d.icon, inSidebar: d.inSidebar),
+      ];
 
   /// Indeks tujuan yang tampil di bottom navigation.
   static List<int> get bottomIndexes => [
@@ -193,6 +200,7 @@ class _AppShellState extends State<AppShell> {
                         items: items,
                         selected: _selected,
                         dense: info.isDense,
+                        profileSelected: _selected == profileIndex,
                         onSelect: _selectFromDrawer,
                         onProfileTap: () => _selectFromDrawer(profileIndex),
                       )
@@ -222,6 +230,7 @@ class _AppShellState extends State<AppShell> {
                               compact: isTablet,
                               dense: info.isDense,
                               selected: _selected,
+                              profileSelected: _selected == profileIndex,
                               onSelect: _select,
                               onProfileTap: () => _select(profileIndex),
                             ),

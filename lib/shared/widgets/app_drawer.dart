@@ -18,7 +18,8 @@ import 'theme_toggle_button.dart';
 class NavItem {
   final String label;
   final IconData icon;
-  const NavItem(this.label, this.icon);
+  final bool inSidebar;
+  const NavItem(this.label, this.icon, {this.inSidebar = true});
 }
 
 /// Logo teks "LearnMate".
@@ -54,6 +55,7 @@ class AppDrawer extends StatelessWidget {
     required this.selected,
     required this.onSelect,
     required this.onProfileTap,
+    this.profileSelected = false,
     this.dense = false,
   });
 
@@ -61,6 +63,7 @@ class AppDrawer extends StatelessWidget {
   final int selected;
   final ValueChanged<int> onSelect;
   final VoidCallback onProfileTap;
+  final bool profileSelected;
   final bool dense;
 
   @override
@@ -73,6 +76,7 @@ class AppDrawer extends StatelessWidget {
         compact: false,
         dense: dense,
         selected: selected,
+        profileSelected: profileSelected,
         onSelect: onSelect,
         onProfileTap: onProfileTap,
       ),
@@ -85,6 +89,7 @@ class Sidebar extends StatelessWidget {
   final bool compact; // true = rail ikon saja
   final bool dense; // mode padat (HP miring)
   final int selected;
+  final bool profileSelected;
   final ValueChanged<int> onSelect;
   final VoidCallback onProfileTap;
 
@@ -95,6 +100,7 @@ class Sidebar extends StatelessWidget {
     required this.selected,
     required this.onSelect,
     required this.onProfileTap,
+    this.profileSelected = false,
     this.dense = false,
   });
 
@@ -102,6 +108,10 @@ class Sidebar extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.cc;
     final muted = c.sidebarText.withAlpha(190);
+    final visibleIndexes = [
+      for (var i = 0; i < items.length; i++)
+        if (items[i].inSidebar) i,
+    ];
 
     return Container(
       color: c.sidebarBg,
@@ -152,19 +162,26 @@ class Sidebar extends StatelessWidget {
               Expanded(
                 child: ListView.separated(
                   padding: EdgeInsets.zero,
-                  itemCount: items.length,
+                  itemCount: visibleIndexes.length,
                   separatorBuilder: (_, _) => SizedBox(height: dense ? 4 : 6),
-                  itemBuilder: (_, i) => _NavTile(
-                    item: items[i],
-                    selected: i == selected,
-                    compact: compact,
-                    onTap: () => onSelect(i),
-                  ),
+                  itemBuilder: (_, pos) {
+                    final idx = visibleIndexes[pos];
+                    return _NavTile(
+                      item: items[idx],
+                      selected: idx == selected,
+                      compact: compact,
+                      onTap: () => onSelect(idx),
+                    );
+                  },
                 ),
               ),
 
               // Pengguna + Tema + Keluar
-              _UserChip(compact: compact, onTap: onProfileTap),
+              _UserChip(
+                compact: compact,
+                selected: profileSelected,
+                onTap: onProfileTap,
+              ),
               if (compact) ...[
                 ThemeToggleButton(color: muted),
                 Tooltip(
@@ -200,9 +217,14 @@ class Sidebar extends StatelessWidget {
 
 /// Avatar + nama pengguna; tap = buka halaman Profil.
 class _UserChip extends StatelessWidget {
-  const _UserChip({required this.compact, required this.onTap});
+  const _UserChip({
+    required this.compact,
+    required this.selected,
+    required this.onTap,
+  });
 
   final bool compact;
+  final bool selected;
   final VoidCallback onTap;
 
   @override
@@ -214,6 +236,10 @@ class _UserChip extends StatelessWidget {
         if (user == null) return const SizedBox.shrink();
 
         final c = context.cc;
+        final fg = selected ? c.activeFg : c.sidebarText;
+        final subFg = selected
+            ? c.activeFg.withAlpha(200)
+            : c.sidebarText.withAlpha(160);
         final avatar = Container(
           width: 36,
           height: 36,
@@ -232,8 +258,13 @@ class _UserChip extends StatelessWidget {
           child: InkWell(
             borderRadius: BorderRadius.circular(12),
             onTap: onTap,
-            child: Padding(
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 200),
               padding: EdgeInsets.all(compact ? 4 : 8),
+              decoration: BoxDecoration(
+                color: selected ? c.activeBg : Colors.transparent,
+                borderRadius: BorderRadius.circular(12),
+              ),
               child: compact
                   ? avatar
                   : Row(
@@ -251,7 +282,7 @@ class _UserChip extends StatelessWidget {
                                 style: TextStyle(
                                   fontSize: 13,
                                   fontWeight: FontWeight.w700,
-                                  color: c.sidebarText,
+                                  color: fg,
                                 ),
                               ),
                               Text(
@@ -260,7 +291,7 @@ class _UserChip extends StatelessWidget {
                                 overflow: TextOverflow.ellipsis,
                                 style: TextStyle(
                                   fontSize: 11,
-                                  color: c.sidebarText.withAlpha(160),
+                                  color: subFg,
                                 ),
                               ),
                             ],

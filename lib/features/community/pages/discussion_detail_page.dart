@@ -2,6 +2,8 @@
 // discussion_detail_page.dart — detail pertanyaan & daftar komentar
 // =====================================================================
 
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/routes/app_routes.dart';
@@ -28,11 +30,93 @@ class DiscussionDetailPage extends StatefulWidget {
 
 class _DiscussionDetailPageState extends State<DiscussionDetailPage> {
   final _commentCtrl = TextEditingController();
+  OverlayEntry? _topNoticeEntry;
+  Timer? _topNoticeTimer;
 
   @override
   void dispose() {
+    _dismissTopNotice();
     _commentCtrl.dispose();
     super.dispose();
+  }
+
+  void _dismissTopNotice() {
+    _topNoticeTimer?.cancel();
+    _topNoticeTimer = null;
+    _topNoticeEntry?.remove();
+    _topNoticeEntry = null;
+  }
+
+  void _showTopNotice(String message, {bool isError = false}) {
+    _dismissTopNotice();
+    final overlay = Overlay.maybeOf(context);
+    if (overlay == null) return;
+
+    final c = context.cc;
+    final topOffset = MediaQuery.paddingOf(context).top + kToolbarHeight + 12;
+
+    _topNoticeEntry = OverlayEntry(
+      builder: (ctx) => Positioned(
+        top: topOffset,
+        left: 16,
+        right: 16,
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 520),
+            child: Material(
+              color: Colors.transparent,
+              child: InkWell(
+                onTap: _dismissTopNotice,
+                borderRadius: BorderRadius.circular(14),
+                child: Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                  decoration: BoxDecoration(
+                    color: c.cardColor,
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(
+                      color: isError ? context.cs.error : c.accent,
+                    ),
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.black.withAlpha(45),
+                        blurRadius: 14,
+                        offset: const Offset(0, 6),
+                      ),
+                    ],
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        isError
+                            ? Icons.error_outline_rounded
+                            : Icons.check_circle_outline_rounded,
+                        size: 20,
+                        color: isError ? context.cs.error : c.accent,
+                      ),
+                      const SizedBox(width: 10),
+                      Flexible(
+                        child: Text(
+                          message,
+                          style: TextStyle(
+                            color: c.textPrimary,
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    overlay.insert(_topNoticeEntry!);
+    _topNoticeTimer = Timer(const Duration(seconds: 3), _dismissTopNotice);
   }
 
   void _sendComment() {
@@ -40,12 +124,7 @@ class _DiscussionDetailPageState extends State<DiscussionDetailPage> {
     final user = authProvider.currentUser;
     if (user == null) return;
     if (text.length < 2) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          behavior: SnackBarBehavior.floating,
-          content: Text('Tulis komentar minimal 2 karakter.'),
-        ),
-      );
+      _showTopNotice('Tulis komentar minimal 2 karakter.', isError: true);
       return;
     }
 
@@ -56,12 +135,7 @@ class _DiscussionDetailPageState extends State<DiscussionDetailPage> {
     );
     _commentCtrl.clear();
     FocusScope.of(context).unfocus();
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        behavior: SnackBarBehavior.floating,
-        content: Text('Komentar berhasil ditambahkan.'),
-      ),
-    );
+    _showTopNotice('Komentar berhasil ditambahkan.');
   }
 
   Future<void> _confirmDeletePost() async {

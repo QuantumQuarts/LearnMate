@@ -87,8 +87,8 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Diskusi & Komunitas Belajar'), findsOneWidget);
 
-    // Pindah ke Profil
-    await tester.tap(find.text('Profil').first);
+    // Pindah ke Profil (via kartu pengguna di bagian bawah sidebar)
+    await tester.tap(find.text('Demo Learner').first);
     await tester.pump(const Duration(milliseconds: 700));
     await tester.pumpAndSettle();
     expect(find.text('Profil & Achievement'), findsOneWidget);
