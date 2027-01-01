@@ -23,6 +23,7 @@ import '../../features/quiz/pages/quiz_page.dart';
 import '../../features/schedule/pages/schedule_page.dart';
 import '../../shared/widgets/app_drawer.dart';
 import '../../shared/widgets/bottom_navigation.dart';
+import '../../shared/widgets/logout_dialog.dart';
 import '../../shared/widgets/theme_toggle_button.dart';
 import '../routes/app_routes.dart';
 
@@ -191,11 +192,19 @@ class _AppShellState extends State<AppShell> {
                         title: const BrandText(size: 20),
                         actions: [
                           ThemeToggleButton(color: c.sidebarText),
+                          IconButton(
+                            tooltip: 'Keluar',
+                            onPressed: () => confirmLogout(context),
+                            icon: Icon(
+                              Icons.logout_rounded,
+                              color: c.sidebarText,
+                            ),
+                          ),
                           const SizedBox(width: 4),
                         ],
                       )
                     : null,
-                drawer: isMobile
+                drawer: (isMobile && info.isDense)
                     ? AppDrawer(
                         items: items,
                         selected: _selected,
